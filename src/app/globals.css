@@ -1,0 +1,135 @@
+@import "tailwindcss";
+
+/* ================================ Theme ================================ */
+/* One dark theme for the store and the admin: dark canvas, light product
+   tiles, lime accent, pill controls. Change the colours here per client. */
+@theme {
+  --color-lime: #d9ff2e;
+  --color-lime-dim: #c4ea12;
+  --color-ink: #09090a;
+  --color-panel: #161618;
+  --color-panel-2: #1f1f22;
+  --color-line: #2c2c30;
+  --color-tile: #e6e6e8;
+  --color-muted: #9a9aa2;
+  --color-sale: #ff5b1f;
+  --color-fresh: #2f6bff;
+}
+
+body {
+  background: var(--color-ink);
+  color: #f4f4f5;
+  font-family: var(--font-display), system-ui, sans-serif;
+}
+::selection {
+  background: var(--color-lime);
+  color: #000;
+}
+
+@layer components {
+  /* ---------- Form controls (store + admin) ---------- */
+  .input {
+    @apply w-full rounded-2xl border border-line bg-panel-2 px-4 py-3 text-base text-white placeholder:text-white/30 focus:border-lime focus:outline-none disabled:opacity-50;
+  }
+  .label {
+    @apply mb-2 block text-sm font-medium text-white/70;
+  }
+  .link {
+    @apply text-white underline decoration-white/30 underline-offset-4 hover:decoration-lime;
+  }
+
+  /* ---------- Storefront ---------- */
+  .s-btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-lime px-6 py-3 text-base font-semibold text-black transition hover:bg-lime-dim active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40;
+  }
+  .s-btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-white/25 px-6 py-3 text-base font-medium text-white transition hover:border-white hover:bg-white/5 disabled:opacity-40;
+  }
+  .s-btn-round {
+    @apply inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-lime text-black transition group-hover:scale-110;
+  }
+  .s-pill {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-white/15 px-4 py-2 text-sm font-medium text-white/80 transition hover:border-white/50 hover:text-white;
+  }
+  .s-pill-active {
+    @apply border-white bg-white text-black hover:text-black;
+  }
+  .s-badge {
+    @apply inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold tracking-wide text-white;
+  }
+  .s-card {
+    @apply rounded-[28px] bg-panel p-6 md:p-8;
+  }
+  .s-tile {
+    @apply relative overflow-hidden rounded-[28px] bg-tile;
+  }
+  .s-eyebrow {
+    @apply text-sm font-semibold tracking-tight text-white;
+  }
+
+  /* ---------- Admin (same language, denser) ---------- */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-lime px-5 py-2.5 text-sm font-semibold text-black transition hover:bg-lime-dim active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40;
+  }
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-white/20 px-5 py-2.5 text-sm font-medium text-white transition hover:border-white/60 hover:bg-white/5 disabled:opacity-40;
+  }
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-sale/50 px-5 py-2.5 text-sm font-medium text-orange-300 transition hover:bg-sale hover:text-black disabled:opacity-40;
+  }
+  .btn-icon {
+    @apply inline-flex size-9 items-center justify-center rounded-full text-muted transition hover:bg-white/10 hover:text-white;
+  }
+  .a-card {
+    @apply rounded-3xl bg-panel p-5 md:p-6;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold;
+  }
+  .table {
+    @apply w-full border-collapse text-left text-sm;
+  }
+  .table th {
+    @apply border-b border-line px-3 py-3 text-xs font-medium uppercase tracking-wider text-muted;
+  }
+  .table td {
+    @apply border-b border-line/60 px-3 py-3 align-middle;
+  }
+  .table tbody tr {
+    @apply transition hover:bg-white/[0.03];
+  }
+  .table tbody tr:last-child td {
+    @apply border-b-0;
+  }
+}
+
+select.input {
+  appearance: none;
+  padding-right: 2.5rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23999' stroke-width='2'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  background-size: 16px;
+  background-position: right 1rem center;
+  background-repeat: no-repeat;
+}
+
+/* Alerts rendered by ActionForm */
+.alert-error {
+  @apply rounded-2xl border border-sale/40 bg-sale/10 p-4 text-sm text-orange-200;
+}
+.alert-success {
+  @apply rounded-2xl border border-lime/40 bg-lime/10 p-4 text-sm text-lime;
+}
+
+/* Giant display headlines */
+.display-xl {
+  font-size: clamp(3.5rem, 13vw, 11rem);
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  font-weight: 700;
+}
+.display-lg {
+  font-size: clamp(2.5rem, 6.5vw, 5.5rem);
+  line-height: 0.95;
+  letter-spacing: -0.035em;
+  font-weight: 700;
+}
