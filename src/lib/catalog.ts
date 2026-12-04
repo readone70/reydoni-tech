@@ -1,12 +1,14 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { db } from "./db";
+import { cachedUnlessPreview } from "./preview";
 import type { Prisma } from "@/generated/prisma/client";
 
 /**
  * Cached storefront reads. Results are reused across visitors and only
  * re-queried when an admin edit or a checkout calls updateTag() with one of
- * these tags (see src/app/actions). Admin pages and the cart read the
+ * these tags (see src/app/actions). In preview (Draft Mode) they skip the
+ * cache; see cachedUnlessPreview. Admin pages and the cart read the
  * database directly so they always show live numbers.
  */
 export const TAGS = { products: "products", categories: "categories" } as const;
@@ -26,18 +28,20 @@ const SORTS: Record<string, Prisma.ProductOrderByWithRelationInput> = {
 };
 export const SORT_KEYS = Object.keys(SORTS);
 
-export async function getCategories() {
-  "use cache";
-  cacheLife("days");
-  cacheTag(TAGS.categories);
+async function loadCategories() {
   return db.category.findMany({ orderBy: { name: "asc" } });
 }
 
-export async function getCatalog({ q, category, sort, inStock }: CatalogFilters) {
+async function cachedCategories() {
   "use cache";
   cacheLife("days");
-  cacheTag(TAGS.products, TAGS.categories);
+  cacheTag(TAGS.categories);
+  return loadCategories();
+}
 
+export const getCategories = cachedUnlessPreview(cachedCategories, loadCategories);
+
+async function loadCatalog({ q, category, sort, inStock }: CatalogFilters) {
   const where: Prisma.ProductWhereInput = {
     active: true,
     ...(category ? { category: { slug: category } } : {}),
@@ -59,12 +63,27 @@ export async function getCatalog({ q, category, sort, inStock }: CatalogFilters)
   });
 }
 
-export async function getProductBySlug(slug: string) {
+async function cachedCatalog(filters: CatalogFilters) {
   "use cache";
   cacheLife("days");
   cacheTag(TAGS.products, TAGS.categories);
+  return loadCatalog(filters);
+}
+
+export const getCatalog = cachedUnlessPreview(cachedCatalog, loadCatalog);
+
+async function loadProductBySlug(slug: string) {
   return db.product.findFirst({ where: { slug, active: true }, include: { category: true } });
 }
+
+async function cachedProductBySlug(slug: string) {
+  "use cache";
+  cacheLife("days");
+  cacheTag(TAGS.products, TAGS.categories);
+  return loadProductBySlug(slug);
+}
+
+export const getProductBySlug = cachedUnlessPreview(cachedProductBySlug, loadProductBySlug);
 
 /** Product pages to prerender at build time; others are generated on first visit. */
 export async function getPrerenderSlugs(limit = 100) {

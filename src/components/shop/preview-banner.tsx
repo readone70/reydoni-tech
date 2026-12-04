@@ -1,16 +1,15 @@
 import Link from "next/link";
-import { draftMode } from "next/headers";
 import { Eye } from "lucide-react";
 import { exitPreview } from "@/app/actions/site";
+import { isPreview } from "@/lib/preview";
 
 /**
  * Shown only to an admin previewing unpublished site content (Draft Mode).
- * Cached like the rest of the shell; Draft Mode re-runs it per request.
+ * Not cached: Draft Mode reads as off while prerendering, so visitors get
+ * nothing here and the page shell stays static (see src/lib/preview.ts).
  */
 export async function PreviewBanner() {
-  "use cache";
-  const { isEnabled } = await draftMode();
-  if (!isEnabled) return null;
+  if (!(await isPreview())) return null;
   return (
     <div role="status" className="bg-amber-300 text-black">
       <div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-x-4 gap-y-2 px-5 py-2 text-sm sm:px-8 md:px-12 lg:px-16 xl:px-20">
