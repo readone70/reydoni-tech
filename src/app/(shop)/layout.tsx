@@ -51,7 +51,7 @@ export default function ShopLayout({ children }: LayoutProps<"/">) {
         <span className="hidden sm:inline"> · Pay on delivery available</span>
       </p>
 
-      <header className="sticky top-0 z-40 bg-ink/85 backdrop-blur-md">
+      <header className="sticky top-0 z-40 bg-ink/85 backdrop-blur-md [view-transition-name:site-header]">
         <div className="mx-auto flex max-w-[1400px] items-center gap-6 px-5 py-4 sm:px-8 md:px-12 lg:px-16 xl:px-20">
           <Link href="/" aria-label={`${STORE_NAME} home`}>
             <Logo />

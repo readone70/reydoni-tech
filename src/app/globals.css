@@ -120,6 +120,135 @@ select.input {
   @apply rounded-2xl border border-lime/40 bg-lime/10 p-4 text-sm text-lime;
 }
 
+/* ================================ Hero ================================ */
+/* Slow push-in on the active hero photo, a fill bar timing each slide, and a
+   staggered fade-up for the type. */
+.hero-kenburns {
+  animation: hero-kenburns 7s ease-out both;
+}
+@keyframes hero-kenburns {
+  from { transform: scale(1.08); }
+  to { transform: scale(1); }
+}
+.hero-progress {
+  width: 0;
+  animation-name: hero-progress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+@keyframes hero-progress {
+  to { width: 100%; }
+}
+.hero-rise {
+  animation: hero-rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes hero-rise {
+  from { opacity: 0; transform: translateY(20px); }
+}
+/* Headline: every word rises out of its own mask, one after another. The
+   padding/negative margin keep descenders (g, p, y) from being clipped. */
+.word-mask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  padding-bottom: 0.12em;
+  margin-bottom: -0.12em;
+}
+.word-rise {
+  display: inline-block;
+  animation: word-rise 1s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--word-i, 0) * 70ms + 80ms);
+}
+@keyframes word-rise {
+  from { transform: translateY(105%) rotate(4deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-kenburns,
+  .hero-rise,
+  .word-rise {
+    animation: none;
+  }
+}
+
+/* ============================ Scroll reveals ============================ */
+/* Sections and cards ease up as they scroll into view. Driven by the scroll
+   position itself (no JavaScript); browsers without scroll-driven animations
+   simply show everything. --reveal-i offsets items in the same row a little. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry calc(var(--reveal-i, 0) * 4%) entry calc(45% + var(--reveal-i, 0) * 4%);
+    }
+  }
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(48px) scale(0.97);
+  }
+}
+
+/* Product page details: the cards rise in after the image arrives. */
+@media (prefers-reduced-motion: no-preference) {
+  .stagger-rise > * {
+    animation: hero-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .stagger-rise > :nth-child(2) { animation-delay: 70ms; }
+  .stagger-rise > :nth-child(3) { animation-delay: 140ms; }
+  .stagger-rise > :nth-child(4) { animation-delay: 210ms; }
+}
+
+/* =========================== Page transitions =========================== */
+/* Product tiles morph into the product page image (React <ViewTransition>,
+   share="morph"); everything else cross-fades with a small lift. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(.morph) {
+  animation-duration: 480ms;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+::view-transition-image-pair(.morph) {
+  animation-name: vt-via-blur;
+}
+@keyframes vt-via-blur {
+  40% { filter: blur(4px); }
+}
+::view-transition-old(root) {
+  animation: 160ms ease-in both vt-fade-out;
+}
+::view-transition-new(root) {
+  animation: 320ms cubic-bezier(0.2, 0.7, 0.2, 1) 80ms both vt-fade-in;
+}
+@keyframes vt-fade-out {
+  to { opacity: 0; }
+}
+@keyframes vt-fade-in {
+  from { opacity: 0; transform: translateY(12px); }
+}
+/* The header stays put while the page changes under it. */
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(site-header) {
+  display: none;
+}
+::view-transition-new(site-header) {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*),
+  ::view-transition-image-pair(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}
+
 /* Giant display headlines */
 .display-xl {
   font-size: clamp(3.5rem, 13vw, 11rem);

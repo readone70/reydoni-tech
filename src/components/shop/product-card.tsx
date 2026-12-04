@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ViewTransition, type CSSProperties } from "react";
 import { ArrowRight } from "lucide-react";
 import { formatMoney } from "@/lib/format";
 import { ProductVisual } from "./product-visual";
@@ -24,16 +25,24 @@ export function ProductBadge({ product }: { product: CardProduct }) {
   return null;
 }
 
+/** View-transition name shared by a product's card tile and its product page image. */
+export function productTransitionName(slug: string) {
+  return `product-${slug}`;
+}
+
 export function ProductCard({ product }: { product: CardProduct }) {
   const onSale = product.compareAtCents && product.compareAtCents > product.priceCents;
   return (
     <Link href={`/products/${product.slug}`} prefetch className="group block">
-      <div className="s-tile aspect-[4/5]">
-        <ProductVisual src={product.imageUrl} alt={product.name} categorySlug={product.category?.slug} />
-        <div className="absolute left-4 top-4">
-          <ProductBadge product={product} />
+      {/* Same name as the product page image, so the tile morphs into it on navigation. */}
+      <ViewTransition name={productTransitionName(product.slug)} share="morph" default="none">
+        <div className="s-tile aspect-[4/5]">
+          <ProductVisual src={product.imageUrl} alt={product.name} categorySlug={product.category?.slug} />
+          <div className="absolute left-4 top-4">
+            <ProductBadge product={product} />
+          </div>
         </div>
-      </div>
+      </ViewTransition>
       <div className="mt-4 flex items-start gap-3 px-1">
         <div className="min-w-0 flex-1">
           <h3 className="truncate text-lg font-semibold leading-tight">{product.name}</h3>
@@ -43,7 +52,7 @@ export function ProductCard({ product }: { product: CardProduct }) {
           </p>
         </div>
         <span className="s-btn-round" aria-hidden>
-          <ArrowRight className="size-5" />
+          <ArrowRight className="size-5 transition duration-300 group-hover:-rotate-45" />
         </span>
       </div>
     </Link>
@@ -53,8 +62,8 @@ export function ProductCard({ product }: { product: CardProduct }) {
 export function ProductGrid({ products }: { products: CardProduct[] }) {
   return (
     <ul className="grid grid-cols-1 gap-x-5 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-      {products.map((p) => (
-        <li key={p.id}>
+      {products.map((p, i) => (
+        <li key={p.id} className="reveal" style={{ "--reveal-i": i % 4 } as CSSProperties}>
           <ProductCard product={p} />
         </li>
       ))}

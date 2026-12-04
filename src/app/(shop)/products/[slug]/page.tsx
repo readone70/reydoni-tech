@@ -1,11 +1,12 @@
 import Link from "next/link";
+import { ViewTransition } from "react";
 import { notFound } from "next/navigation";
 import { Banknote, PackageSearch, ShoppingBag, Truck, Zap } from "lucide-react";
 import { getCatalog, getPrerenderSlugs, getProductBySlug } from "@/lib/catalog";
 import { formatMoney } from "@/lib/format";
 import { FREE_SHIPPING_THRESHOLD_CENTS, MAX_QTY_PER_ITEM } from "@/lib/store-config";
 import { ProductVisual } from "@/components/shop/product-visual";
-import { ProductBadge, ProductGrid } from "@/components/shop/product-card";
+import { ProductBadge, ProductGrid, productTransitionName } from "@/components/shop/product-card";
 import { addToCart } from "@/app/actions/cart";
 
 // Prerender product pages at build time. Products added later are generated on
@@ -48,15 +49,17 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
 
       <div className="grid gap-4 lg:grid-cols-[1.35fr_1fr]">
         {/* Image */}
-        <div className="group s-tile aspect-square lg:sticky lg:top-24 lg:aspect-auto lg:h-[calc(100vh-8rem)]">
-          <ProductVisual src={product.imageUrl} alt={product.name} categorySlug={product.category?.slug} size="lg" />
-          <div className="absolute left-5 top-5">
-            <ProductBadge product={product} />
+        <ViewTransition name={productTransitionName(product.slug)} share="morph" default="none">
+          <div className="group s-tile aspect-square lg:sticky lg:top-24 lg:aspect-auto lg:h-[calc(100vh-8rem)]">
+            <ProductVisual src={product.imageUrl} alt={product.name} categorySlug={product.category?.slug} size="lg" />
+            <div className="absolute left-5 top-5">
+              <ProductBadge product={product} />
+            </div>
           </div>
-        </div>
+        </ViewTransition>
 
         {/* Details */}
-        <div className="flex flex-col gap-4">
+        <div className="stagger-rise flex flex-col gap-4">
           <div className="s-card">
             {product.brand && <p className="text-sm font-medium uppercase tracking-widest text-muted">{product.brand}</p>}
             <h1 className="mt-2 text-4xl font-bold leading-[1.05] tracking-tight md:text-5xl">{product.name}</h1>
