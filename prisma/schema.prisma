@@ -15,6 +15,17 @@ model AdminUser {
   createdAt    DateTime @default(now())
 }
 
+/// Storefront texts, hero slides and shipping rules edited in /admin/content.
+/// One row ("main"); its JSON is validated by src/lib/site-content.ts.
+/// Admin saves go to `draft`; publishing copies it to `data`, which the live store shows.
+model SiteContent {
+  id          String    @id @default("main")
+  data        Json      @default("{}")
+  draft       Json?
+  publishedAt DateTime?
+  updatedAt   DateTime  @updatedAt
+}
+
 model Category {
   id        String    @id @default(cuid())
   name      String

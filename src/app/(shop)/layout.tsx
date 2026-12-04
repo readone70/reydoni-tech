@@ -3,10 +3,11 @@ import { Suspense } from "react";
 import { PackageSearch, ShoppingBag } from "lucide-react";
 import { cartCount } from "@/lib/cart";
 import { getCategories } from "@/lib/catalog";
-import { FREE_SHIPPING_THRESHOLD_CENTS, STORE_NAME } from "@/lib/store-config";
-import { formatMoney } from "@/lib/format";
+import { getSiteContent } from "@/lib/site";
+import { fillTokens } from "@/lib/site-content";
 import { Logo } from "@/components/shop/logo";
 import { AnnouncementBar } from "@/components/shop/announcement-bar";
+import { PreviewBanner } from "@/components/shop/preview-banner";
 
 async function CartCount() {
   const count = await cartCount();
@@ -44,19 +45,33 @@ async function CategoryLinks({ className }: { className: string }) {
   );
 }
 
-export default function ShopLayout({ children }: LayoutProps<"/">) {
+/** Text after the first " · " is extra detail, hidden on small screens. */
+function AnnouncementText({ text }: { text: string }) {
+  const [main, ...more] = text.split(" · ");
+  return (
+    <p className="bg-lime px-4 py-2 text-center text-sm font-medium text-black">
+      {main}
+      {more.length > 0 && <span className="hidden sm:inline"> · {more.join(" · ")}</span>}
+    </p>
+  );
+}
+
+export default async function ShopLayout({ children }: LayoutProps<"/">) {
+  const content = await getSiteContent();
+  const { general, announcement, footer } = content;
+  const announcementText = fillTokens(announcement.text, content).trim();
   return (
     <div className="flex min-h-screen flex-col">
-      <AnnouncementBar>
-        <p className="bg-lime px-4 py-2 text-center text-sm font-medium text-black">
-          Free shipping over {formatMoney(FREE_SHIPPING_THRESHOLD_CENTS)}
-          <span className="hidden sm:inline"> · Pay on delivery available</span>
-        </p>
-      </AnnouncementBar>
+      <PreviewBanner />
+      {announcement.enabled && announcementText && (
+        <AnnouncementBar mode={announcement.mode}>
+          <AnnouncementText text={announcementText} />
+        </AnnouncementBar>
+      )}
 
       <header className="sticky top-0 z-40 bg-ink/85 backdrop-blur-md [view-transition-name:site-header]">
         <div className="mx-auto flex max-w-[1400px] items-center gap-6 px-5 py-4 sm:px-8 md:px-12 lg:px-16 xl:px-20">
-          <Link href="/" aria-label={`${STORE_NAME} home`}>
+          <Link href="/" aria-label={`${general.storeName} home`}>
             <Logo />
           </Link>
           <nav className="mx-auto hidden items-center gap-7 text-[17px] text-white/85 lg:flex">
@@ -82,9 +97,7 @@ export default function ShopLayout({ children }: LayoutProps<"/">) {
           <div className="grid gap-10 md:grid-cols-[2fr_1fr_1fr]">
             <div>
               <Logo className="text-white" />
-              <p className="mt-4 max-w-sm text-muted">
-                Phones, laptops, audio and the accessories that tie them together. Picked, stocked and shipped by people who use them.
-              </p>
+              {footer.about && <p className="mt-4 max-w-sm whitespace-pre-line text-muted">{fillTokens(footer.about, content)}</p>}
             </div>
             <div>
               <p className="s-eyebrow mb-3">Shop</p>
@@ -101,9 +114,9 @@ export default function ShopLayout({ children }: LayoutProps<"/">) {
             </div>
           </div>
           <p className="mt-12 select-none text-[clamp(3rem,12vw,10rem)] font-bold leading-none tracking-[-0.05em] text-white/[0.06]">
-            {STORE_NAME}
+            {general.storeName}
           </p>
-          <p className="mt-4 text-sm text-muted">© {STORE_NAME}. All rights reserved.</p>
+          <p className="mt-4 text-sm text-muted">© {general.storeName}. All rights reserved.</p>
         </div>
       </footer>
     </div>

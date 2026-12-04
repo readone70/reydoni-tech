@@ -1,7 +1,9 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { db } from "./db";
-import { MAX_QTY_PER_ITEM, shippingFor } from "./store-config";
+import { MAX_QTY_PER_ITEM } from "./store-config";
+import { getPublishedSiteContent } from "./site";
+import { shippingFor } from "./site-content";
 
 const COOKIE = "cart";
 
@@ -76,7 +78,7 @@ export async function getCartDetails() {
       };
     });
   const subtotalCents = items.reduce((s, i) => s + i.lineTotalCents, 0);
-  const shippingCents = shippingFor(subtotalCents);
+  const shippingCents = shippingFor(subtotalCents, (await getPublishedSiteContent()).shipping);
   return {
     items,
     subtotalCents,

@@ -2,7 +2,9 @@ import Link from "next/link";
 import { ArrowRight, Minus, Plus, ShoppingBag, X } from "lucide-react";
 import { getCartDetails } from "@/lib/cart";
 import { formatMoney } from "@/lib/format";
-import { FREE_SHIPPING_THRESHOLD_CENTS, MAX_QTY_PER_ITEM } from "@/lib/store-config";
+import { MAX_QTY_PER_ITEM } from "@/lib/store-config";
+import { getPublishedSiteContent } from "@/lib/site";
+import { freeShippingThreshold } from "@/lib/site-content";
 import { ProductVisual } from "@/components/shop/product-visual";
 import { clearCart, removeCartLine, updateCartLine } from "@/app/actions/cart";
 
@@ -10,9 +12,10 @@ export const metadata = { title: "Cart" };
 
 export default async function CartPage({ searchParams }: PageProps<"/cart">) {
   const sp = await searchParams;
-  const cart = await getCartDetails();
-  const remainingForFree = Math.max(0, FREE_SHIPPING_THRESHOLD_CENTS - cart.subtotalCents);
-  const freeProgress = Math.min(100, Math.round((cart.subtotalCents / FREE_SHIPPING_THRESHOLD_CENTS) * 100));
+  const [cart, { shipping }] = await Promise.all([getCartDetails(), getPublishedSiteContent()]);
+  const threshold = freeShippingThreshold(shipping);
+  const remainingForFree = threshold === null ? 0 : Math.max(0, threshold - cart.subtotalCents);
+  const freeProgress = threshold ? Math.min(100, Math.round((cart.subtotalCents / threshold) * 100)) : 100;
 
   return (
     <div className="space-y-10">
@@ -87,7 +90,7 @@ export default async function CartPage({ searchParams }: PageProps<"/cart">) {
           </ul>
 
           <aside className="s-card space-y-5 lg:sticky lg:top-24">
-            <div>
+            {threshold !== null && <div>
               <p className="text-sm text-white/80">
                 {remainingForFree > 0 ? (
                   <>Add <strong className="text-white">{formatMoney(remainingForFree)}</strong> more for free shipping</>
@@ -98,7 +101,7 @@ export default async function CartPage({ searchParams }: PageProps<"/cart">) {
               <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10">
                 <div className="h-full rounded-full bg-lime" style={{ width: `${freeProgress}%` }} />
               </div>
-            </div>
+            </div>}
             <dl className="space-y-2 text-base">
               <div className="flex justify-between"><dt className="text-muted">Subtotal</dt><dd className="tabular-nums">{formatMoney(cart.subtotalCents)}</dd></div>
               <div className="flex justify-between">

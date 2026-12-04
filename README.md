@@ -55,6 +55,10 @@ team can host many client projects.
   are generated on their first visit and then served from cache.
 - Admin edits and checkouts (stock changes) call `updateTag(...)`, so the store updates
   right away.
+- Locally, each running server (`next dev`, `next start`) keeps its own cache. An admin save
+  refreshes only the server it was made on, so edit through the admin of the server you are
+  viewing. `next start` also serves the last `next build`: rebuild after code changes. (On
+  Vercel there is one shared cache, so saves show everywhere.)
 - The cart, checkout, order pages and all admin pages read the database directly, so
   prices and stock there are always live. Checkout re-checks stock inside a transaction.
 
@@ -62,12 +66,23 @@ team can host many client projects.
 
 **Customer side:** catalog with search, category filter, sort and "in stock only"; product
 pages; cookie cart; checkout with validation; cash on delivery or bank transfer; atomic stock
-reservation; private order confirmation link and "Track order" lookup. Shipping rules are in
-`src/lib/store-config.ts`.
+reservation; private order confirmation link and "Track order" lookup.
 
 **Admin (`/admin`):** login; dashboard (revenue, orders, low stock); products (create, edit,
 delete, image upload or URL, show/hide, featured, inline stock); categories; orders (filter,
-status workflow, mark paid; cancelling restocks).
+status workflow, mark paid; cancelling restocks); **site content** (`/admin/content`): store
+name and description, announcement bar, home hero headline/text/slides (upload, reorder, link to
+a category), home headings and promise cards, shipping rate and free-shipping minimum, footer text.
+
+Site content edits are drafts: saving a card changes nothing on the live store. The admin
+previews the draft (**Preview** turns on Next.js Draft Mode for their browser only, with a banner
+on the store), then **Publish…** shows a reminder to check the preview before putting it live, or
+**Discard** drops the draft. Checkout always charges the published shipping rules.
+
+Site content is one row (`SiteContent`: `data` = live, `draft` = unpublished), validated by
+`src/lib/site-content.ts`, which also holds the defaults a new store starts with. Storefront
+reads go through `getSiteContent()` (`src/lib/site.ts`, cache tag `"site"`); publishing
+refreshes the store immediately.
 
 ## Project layout
 
@@ -78,6 +93,7 @@ src/app/(shop)/             storefront pages
 src/app/admin/              admin login + panel (admin/(panel)/*)
 src/app/actions/            Server Actions (cart, checkout, admin)
 src/lib/catalog.ts          cached storefront queries + cache tags
+src/lib/site-content.ts     editable site content: schema, defaults, shipping calculation
 src/lib/uploads.ts          image storage (Vercel Blob, or ./uploads locally)
 src/lib/                    db client, auth, cart, formatting, store config
 ```

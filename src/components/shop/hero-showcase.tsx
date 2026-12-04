@@ -10,8 +10,9 @@ export type HeroSlide = {
   image: string;
   /** Short name of the gadget, shown in the pill. */
   label: string;
-  /** Category the pill links to. */
+  /** Category the pill links to; "" for the whole shop. */
   categorySlug: string;
+  /** Lower-case category name for the button ("Shop phones"); "" for the whole shop. */
   categoryName: string;
   /** Mirror the photo so the gadget sits on the right, away from the headline. */
   flip?: boolean;
@@ -25,23 +26,15 @@ export type HeroSlide = {
   zoomOrigin?: string;
 };
 
-/** Curated hero photos (credits in public/hero/CREDITS.md). Alternate colours so neighbours contrast. */
-export const HERO_SLIDES: HeroSlide[] = [
-  { image: "/hero/iphone-navy.jpg", label: "iPhone", categorySlug: "phones", categoryName: "phones", position: "50% 20%", zoom: 1.5, zoomOrigin: "0% 10%" },
-  { image: "/hero/earbuds-yellow.jpg", label: "Earbuds", categorySlug: "audio", categoryName: "audio", position: "50% 40%" },
-  { image: "/hero/smartwatch-yellow.jpg", label: "Smartwatches", categorySlug: "wearables", categoryName: "wearables", flip: true, position: "0% 55%" },
-  { image: "/hero/laptop-pink.jpg", label: "Laptops", categorySlug: "laptops", categoryName: "laptops", position: "50% 60%" },
-];
-
 /** How long each photo stays on screen, in ms. Kept in sync with the progress bar. */
 const SLIDE_MS = 6000;
 
 /**
- * Home hero whose background cycles through curated gadget photos. The headline and
+ * Home hero whose background cycles through the photos set in /admin/content. The headline and
  * copy are passed in as children (rendered on the server); this component only
  * owns the background, the category pill and the slide controls.
  */
-export function HeroShowcase({ slides = HERO_SLIDES, children }: { slides?: HeroSlide[]; children: ReactNode }) {
+export function HeroShowcase({ slides, children }: { slides: HeroSlide[]; children: ReactNode }) {
   const [index, setIndex] = useState(0);
   // The slide being faded out: it stays fully visible underneath while the new one fades in on top,
   // so the cross-fade never dips to the section background.
@@ -89,7 +82,7 @@ export function HeroShowcase({ slides = HERO_SLIDES, children }: { slides?: Hero
           const leaving = i === prev;
           return (
           <div
-            key={s.image}
+            key={i}
             className={`absolute inset-0 overflow-hidden ${s.flip ? "-scale-x-100" : ""} ${
               active
                 ? "z-10 opacity-100 transition-opacity duration-[1200ms] ease-[cubic-bezier(.4,0,.2,1)]"
@@ -126,14 +119,14 @@ export function HeroShowcase({ slides = HERO_SLIDES, children }: { slides?: Hero
       <div className="flex flex-wrap items-end justify-between gap-4 p-7 pt-0 md:p-12 md:pt-0">
         {current ? (
           <Link
-            key={current.image}
-            href={`/shop?category=${current.categorySlug}`}
+            key={`${index}-${current.image}`}
+            href={current.categorySlug ? `/shop?category=${current.categorySlug}` : "/shop"}
             aria-live="polite"
             className="hero-rise group inline-flex max-w-full items-center gap-4 rounded-full bg-white/20 py-2 pl-6 pr-2 text-lg font-medium backdrop-blur-md transition hover:bg-white/30 md:text-xl"
           >
             <span className="truncate">{current.label}</span>
             <span className="inline-flex shrink-0 items-center gap-2 rounded-full bg-lime px-5 py-2.5 text-base font-semibold text-black">
-              Shop {current.categoryName}
+              Shop {current.categoryName || "all"}
               <ArrowRight className="size-4 transition group-hover:translate-x-0.5" aria-hidden />
             </span>
           </Link>
@@ -147,7 +140,7 @@ export function HeroShowcase({ slides = HERO_SLIDES, children }: { slides?: Hero
           <div className="flex items-center gap-2" role="group" aria-label="Choose hero photo">
             {slides.map((s, i) => (
               <button
-                key={s.image}
+                key={i}
                 type="button"
                 onClick={() => go(i)}
                 aria-label={`Show ${s.label}`}

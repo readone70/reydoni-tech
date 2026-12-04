@@ -19,14 +19,16 @@ function cycleStart(now: number) {
 }
 
 /**
- * Promo strip above the header. A visitor sees it for SHOW_MS on arrival, then
- * it slides away and returns for SHOW_MS every EVERY_MS. Hidden until the
+ * Promo strip above the header. In "cycle" mode a visitor sees it for SHOW_MS on arrival, then
+ * it slides away and returns for SHOW_MS every EVERY_MS ("always" keeps it shown). Hidden until the
  * browser has decided, so it never flashes in and straight out.
  */
-export function AnnouncementBar({ children }: { children: ReactNode }) {
-  const [visible, setVisible] = useState(false);
+export function AnnouncementBar({ mode = "cycle", children }: { mode?: "cycle" | "always"; children: ReactNode }) {
+  const [cycleVisible, setVisible] = useState(false);
+  const visible = mode === "always" || cycleVisible;
 
   useEffect(() => {
+    if (mode === "always") return;
     let timer: ReturnType<typeof setTimeout>;
     const tick = () => {
       const now = Date.now();
@@ -44,7 +46,7 @@ export function AnnouncementBar({ children }: { children: ReactNode }) {
     };
     tick();
     return () => clearTimeout(timer);
-  }, []);
+  }, [mode]);
 
   return (
     <div

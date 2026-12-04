@@ -1,4 +1,4 @@
-import { STORE_NAME } from "@/lib/store-config";
+import { getSiteContent } from "@/lib/site";
 
 /**
  * "Linked devices" mark: a solid lime tile overlapping an outlined one.
@@ -14,9 +14,10 @@ export function LogoMark({ className = "" }: { className?: string }) {
   );
 }
 
-/** Mark + wordmark. The first word of the store name is bold, the rest lighter. */
-export function Logo({ className = "" }: { className?: string }) {
-  const [first, ...rest] = STORE_NAME.split(" ");
+/** Mark + wordmark. The first word of the store name (edited in /admin/content) is bold, the rest lighter. */
+export async function Logo({ className = "" }: { className?: string }) {
+  const { general } = await getSiteContent();
+  const [first, ...rest] = general.storeName.split(" ");
   return (
     <span className={`inline-flex items-center gap-2.5 ${className}`}>
       <LogoMark className="size-7" />

@@ -28,14 +28,14 @@ function blobConfigured() {
 }
 
 /** Saves an uploaded image and returns its public URL. */
-export async function saveImage(file: File): Promise<string> {
+export async function saveImage(file: File, folder = "products"): Promise<string> {
   const ext = ALLOWED[file.type];
   if (!ext) throw new Error("Image must be JPEG, PNG, WebP, GIF or AVIF.");
   if (file.size > MAX_UPLOAD_BYTES) throw new Error("Image must be 4MB or smaller.");
   const name = `${Date.now()}-${randomBytes(6).toString("hex")}${ext}`;
 
   if (blobConfigured()) {
-    const blob = await put(`products/${name}`, file, {
+    const blob = await put(`${folder}/${name}`, file, {
       access: "public",
       contentType: file.type,
       cacheControlMaxAge: 60 * 60 * 24 * 365, // names are unique, so cache for a year

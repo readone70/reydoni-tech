@@ -4,7 +4,9 @@ import { notFound } from "next/navigation";
 import { Banknote, PackageSearch, ShoppingBag, Truck, Zap } from "lucide-react";
 import { getCatalog, getPrerenderSlugs, getProductBySlug } from "@/lib/catalog";
 import { formatMoney } from "@/lib/format";
-import { FREE_SHIPPING_THRESHOLD_CENTS, MAX_QTY_PER_ITEM } from "@/lib/store-config";
+import { MAX_QTY_PER_ITEM } from "@/lib/store-config";
+import { getSiteContent } from "@/lib/site";
+import { freeShippingThreshold } from "@/lib/site-content";
 import { ProductVisual } from "@/components/shop/product-visual";
 import { ProductBadge, ProductGrid, productTransitionName } from "@/components/shop/product-card";
 import { addToCart } from "@/app/actions/cart";
@@ -19,7 +21,8 @@ export async function generateStaticParams() {
 
 export default async function ProductPage({ params }: PageProps<"/products/[slug]">) {
   const { slug } = await params;
-  const product = await getProductBySlug(slug);
+  const [product, { shipping }] = await Promise.all([getProductBySlug(slug), getSiteContent()]);
+  const freeFrom = freeShippingThreshold(shipping);
   if (!product) notFound();
 
   const related = product.category
@@ -75,7 +78,8 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
               {inStock ? (product.stock <= 5 ? `Only ${product.stock} left in stock` : "In stock, ready to ship") : "Out of stock"}
             </p>
             <p className="flex items-center gap-3 text-white/80">
-              <Truck className="size-5 text-muted" aria-hidden /> Free shipping over {formatMoney(FREE_SHIPPING_THRESHOLD_CENTS)}
+              <Truck className="size-5 text-muted" aria-hidden />
+              {freeFrom === null ? `Shipping ${formatMoney(shipping.flatRateCents)}` : freeFrom === 0 ? "Free shipping" : `Free shipping over ${formatMoney(freeFrom)}`}
             </p>
             <p className="flex items-center gap-3 text-white/80">
               <Banknote className="size-5 text-muted" aria-hidden /> Pay on delivery or by bank transfer

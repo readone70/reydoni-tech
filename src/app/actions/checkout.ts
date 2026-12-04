@@ -8,7 +8,9 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { readCart, writeCart } from "@/lib/cart";
 import type { ActionState } from "@/lib/action-state";
-import { PAYMENT_METHODS, shippingFor } from "@/lib/store-config";
+import { PAYMENT_METHODS } from "@/lib/store-config";
+import { getPublishedSiteContent } from "@/lib/site";
+import { shippingFor } from "@/lib/site-content";
 
 const CheckoutSchema = z.object({
   customerName: z.string().trim().min(2, "Enter your full name").max(100),
@@ -42,6 +44,8 @@ export async function placeOrder(_prev: ActionState, formData: FormData): Promis
   const lines = await readCart();
   if (lines.length === 0) return { error: "Your cart is empty." };
 
+  const { shipping } = await getPublishedSiteContent();
+
   let order: { orderNumber: string; accessToken: string };
   try {
     order = await db.$transaction(async (tx) => {
@@ -68,7 +72,7 @@ export async function placeOrder(_prev: ActionState, formData: FormData): Promis
       }
 
       const subtotalCents = items.reduce((s, i) => s + i.product.priceCents * i.quantity, 0);
-      const shippingCents = shippingFor(subtotalCents);
+      const shippingCents = shippingFor(subtotalCents, shipping);
 
       return tx.order.create({
         data: {

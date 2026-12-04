@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutGrid, Package, PackagePlus, ReceiptText, Tags } from "lucide-react";
+import { LayoutGrid, Package, PackagePlus, PanelsTopLeft, ReceiptText, Tags } from "lucide-react";
 
 const ITEMS = [
   { href: "/admin", label: "Dashboard", icon: LayoutGrid, exact: true },
@@ -10,6 +10,7 @@ const ITEMS = [
   { href: "/admin/products", label: "Products", icon: Package, exact: true, also: /^\/admin\/products\/(?!new)/ },
   { href: "/admin/products/new", label: "Add product", icon: PackagePlus, exact: true },
   { href: "/admin/categories", label: "Categories", icon: Tags },
+  { href: "/admin/content", label: "Site content", icon: PanelsTopLeft },
 ] as const;
 
 function isActive(pathname: string | null, item: (typeof ITEMS)[number]) {

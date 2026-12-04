@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { ArrowRight, Banknote, PackageSearch, Truck } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { getCatalog, getCategories } from "@/lib/catalog";
-import { formatMoney } from "@/lib/format";
-import { FREE_SHIPPING_THRESHOLD_CENTS } from "@/lib/store-config";
+import { getSiteContent } from "@/lib/site";
+import { fillTokens } from "@/lib/site-content";
+import { PromiseIcon } from "@/components/shop/promise-icon";
 import { ProductGrid } from "@/components/shop/product-card";
 import { CategoryIcon } from "@/components/shop/product-visual";
 import { HeroShowcase } from "@/components/shop/hero-showcase";
@@ -29,10 +30,19 @@ function SplitWords({ text }: { text: string }) {
 }
 
 export default async function HomePage() {
-  const [categories, products] = await Promise.all([
+  const [categories, products, content] = await Promise.all([
     getCategories(),
     getCatalog({ q: "", category: "", sort: "newest", inStock: false }),
+    getSiteContent(),
   ]);
+  const { hero, home } = content;
+  const categoryNames = new Map(categories.map((c) => [c.slug, c.name]));
+  const slides = hero.slides.map((s) => ({
+    ...s,
+    // A slide pointing at a deleted category links to the whole shop instead.
+    categorySlug: categoryNames.has(s.categorySlug) ? s.categorySlug : "",
+    categoryName: categoryNames.get(s.categorySlug)?.toLowerCase() ?? "",
+  }));
   const featured = products.filter((p) => p.featured);
   const newest = products.filter((p) => !p.featured).slice(0, 4);
   const countBySlug = new Map<string, number>();
@@ -43,11 +53,11 @@ export default async function HomePage() {
   return (
     <div className="space-y-24">
       {/* Hero: curated gadget photos rotate behind the type */}
-      <HeroShowcase>
+      <HeroShowcase slides={slides}>
         {/* Row 1: headline. Row 2: category links with the blurb beside them, bottoms aligned. */}
         <div className="grid flex-1 content-start gap-8 p-7 md:grid-cols-[1.4fr_1fr] md:items-end md:p-12">
           <h1 className="max-w-[11ch] text-[clamp(2.75rem,7vw,6.25rem)] font-medium leading-[0.95] tracking-[-0.035em] md:col-span-2">
-            <SplitWords text="Gadgets that pull their weight." />
+            <SplitWords text={fillTokens(hero.headline, content)} />
           </h1>
           <nav aria-label="Popular categories" className="hero-rise space-y-1 [animation-delay:450ms]">
             {categories.slice(0, 3).map((c) => (
@@ -61,16 +71,17 @@ export default async function HomePage() {
               </Link>
             ))}
           </nav>
-          <p className="hero-rise max-w-[26ch] text-lg font-medium leading-snug md:pb-2 md:text-xl [animation-delay:600ms]">
-            Phones, laptops, audio and wearables we&apos;d use ourselves. Honest prices, fast shipping, and pay on
-            delivery.
-          </p>
+          {hero.blurb && (
+            <p className="hero-rise max-w-[26ch] text-lg font-medium leading-snug md:pb-2 md:text-xl [animation-delay:600ms]">
+              {fillTokens(hero.blurb, content)}
+            </p>
+          )}
         </div>
       </HeroShowcase>
 
       {/* Categories */}
       <section>
-        <h2 className="reveal mb-6 text-2xl font-semibold tracking-tight">Shop by category ↘</h2>
+        <h2 className="reveal mb-6 text-2xl font-semibold tracking-tight">{home.categoriesHeading}</h2>
         <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
           {categories.map((c, i) => {
             return (
@@ -97,7 +108,7 @@ export default async function HomePage() {
       {featured.length > 0 && (
         <section id="featured" className="scroll-mt-28">
           <div className="reveal mb-8 flex items-end justify-between gap-4">
-            <h2 className="display-lg">Featured</h2>
+            <h2 className="display-lg">{home.featuredHeading}</h2>
             <Link href="/shop" className="s-btn-ghost shrink-0">View all</Link>
           </div>
           <ProductGrid products={featured} />
@@ -107,29 +118,27 @@ export default async function HomePage() {
       {/* New in */}
       {newest.length > 0 && (
         <section>
-          <h2 className="reveal mb-8 text-2xl font-semibold tracking-tight">Just landed ↘</h2>
+          <h2 className="reveal mb-8 text-2xl font-semibold tracking-tight">{home.newHeading}</h2>
           <ProductGrid products={newest} />
         </section>
       )}
 
       {/* Promises */}
-      <section className="grid gap-4 md:grid-cols-3">
-        {[
-          { icon: Truck, title: "Free shipping", text: `On every order over ${formatMoney(FREE_SHIPPING_THRESHOLD_CENTS)}.` },
-          { icon: Banknote, title: "Pay on delivery", text: "Or by bank transfer. No card needed to order." },
-          { icon: PackageSearch, title: "Track anytime", text: "Follow your order with its number and your email." },
-        ].map(({ icon: Icon, title, text }, i) => (
-          <div key={title} className="reveal s-card flex gap-5" style={{ "--reveal-i": i } as CSSProperties}>
-            <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-lime text-black">
-              <Icon className="size-6" aria-hidden />
-            </span>
-            <div>
-              <p className="text-lg font-semibold">{title}</p>
-              <p className="text-muted">{text}</p>
+      {home.promises.length > 0 && (
+        <section className="grid gap-4 md:grid-cols-3">
+          {home.promises.map(({ icon, title, text }, i) => (
+            <div key={i} className="reveal s-card flex gap-5" style={{ "--reveal-i": i } as CSSProperties}>
+              <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-lime text-black">
+                <PromiseIcon name={icon} className="size-6" aria-hidden />
+              </span>
+              <div>
+                <p className="text-lg font-semibold">{fillTokens(title, content)}</p>
+                {text && <p className="text-muted">{fillTokens(text, content)}</p>}
+              </div>
             </div>
-          </div>
-        ))}
-      </section>
+          ))}
+        </section>
+      )}
     </div>
   );
 }

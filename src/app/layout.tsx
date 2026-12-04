@@ -1,14 +1,17 @@
 import type { Metadata } from "next";
 import { Outfit } from "next/font/google";
 import "./globals.css";
-import { STORE_NAME } from "@/lib/store-config";
+import { getSiteContent } from "@/lib/site";
 
 const display = Outfit({ subsets: ["latin"], variable: "--font-display" });
 
-export const metadata: Metadata = {
-  title: { default: STORE_NAME, template: `%s · ${STORE_NAME}` },
-  description: `${STORE_NAME} — phones, laptops, audio and accessories`,
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { general } = await getSiteContent();
+  return {
+    title: { default: general.storeName, template: `%s · ${general.storeName}` },
+    description: general.description,
+  };
+}
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
