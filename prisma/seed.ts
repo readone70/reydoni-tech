@@ -1,7 +1,7 @@
 import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
-import { hashPassword } from "../src/lib/password";
+import { hashPassword, verifyPassword } from "../src/lib/password";
 
 const db = new PrismaClient({
   adapter: new PrismaPg({
@@ -45,18 +45,53 @@ function slugify(s: string) {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 }
 
-async function main() {
-  const email = process.env.ADMIN_EMAIL ?? "admin@example.com";
-  const password = process.env.ADMIN_PASSWORD ?? "admin12345";
-  await db.adminUser.upsert({
-    where: { email },
-    update: {},
-    create: { email, name: "Store Admin", passwordHash: hashPassword(password) },
-  });
+const WEAK_PASSWORDS = new Set(["change-me", "admin12345", "password", "admin"]);
 
-  for (const c of categories) {
-    await db.category.upsert({ where: { slug: c.slug }, update: {}, create: c });
+/**
+ * Safe to run on every deploy (the Vercel build runs it, see vercel.json):
+ * - Admin: created from ADMIN_EMAIL / ADMIN_PASSWORD if missing. The env vars are
+ *   the source of truth, so changing ADMIN_PASSWORD and redeploying resets it.
+ * - Categories + sample products: only added to a brand-new store (no categories,
+ *   products or orders yet), so anything the owner deletes never comes back.
+ */
+async function main() {
+  const onVercel = Boolean(process.env.VERCEL);
+  // Local dev keeps convenient defaults; deployed stores must set real values.
+  const email = (process.env.ADMIN_EMAIL || (onVercel ? "" : "admin@example.com")).trim().toLowerCase();
+  const password = process.env.ADMIN_PASSWORD || (onVercel ? "" : "admin12345");
+
+  if (!email || !password) {
+    if ((await db.adminUser.count()) === 0) {
+      throw new Error("Set ADMIN_EMAIL and ADMIN_PASSWORD in the project's environment variables, then redeploy.");
+    }
+    console.log("Admin: ADMIN_EMAIL / ADMIN_PASSWORD not set; keeping the existing admin account(s).");
+  } else {
+    if (onVercel && (password.length < 10 || WEAK_PASSWORDS.has(password))) {
+      throw new Error("ADMIN_PASSWORD is too weak for a live store: use at least 10 characters.");
+    }
+    const existing = await db.adminUser.findUnique({ where: { email } });
+    if (!existing) {
+      await db.adminUser.create({ data: { email, name: "Store Admin", passwordHash: hashPassword(password) } });
+      console.log(`Admin: created ${email}.`);
+    } else if (!verifyPassword(password, existing.passwordHash)) {
+      await db.adminUser.update({ where: { email }, data: { passwordHash: hashPassword(password) } });
+      console.log(`Admin: password for ${email} updated from ADMIN_PASSWORD.`);
+    } else {
+      console.log(`Admin: ${email} is up to date.`);
+    }
   }
+
+  const [categoryCount, productCount, orderCount] = await Promise.all([
+    db.category.count(),
+    db.product.count(),
+    db.order.count(),
+  ]);
+  if (categoryCount + productCount + orderCount > 0) {
+    console.log("Catalog: store already has data; leaving categories and products alone.");
+    return;
+  }
+
+  await db.category.createMany({ data: categories });
   const cats = Object.fromEntries(
     (await db.category.findMany()).map((c) => [c.slug, c.id]),
   );
@@ -64,10 +99,8 @@ async function main() {
   const withSamples = process.env.SEED_SAMPLE_PRODUCTS !== "false";
   for (const p of withSamples ? products : []) {
     const slug = slugify(p.name);
-    await db.product.upsert({
-      where: { slug },
-      update: {},
-      create: {
+    await db.product.create({
+      data: {
         name: p.name,
         slug,
         brand: p.brand,
@@ -84,7 +117,7 @@ async function main() {
     });
   }
   console.log(
-    `Seeded admin (${email}), ${categories.length} categories, ${withSamples ? products.length : 0} sample products.`,
+    `Catalog: new store, added ${categories.length} categories and ${withSamples ? products.length : 0} sample products.`,
   );
 }
 

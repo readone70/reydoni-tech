@@ -13,7 +13,7 @@ npm run db:local            # starts a local Postgres (prisma dev) and prints it
 #   put that postgres://… URL in .env as DATABASE_URL
 #   (or use a Neon dev branch's connection string instead)
 npx prisma migrate dev      # create the tables
-npm run db:seed             # admin user + categories (+ sample products)
+npm run db:seed             # admin user + categories (+ sample products) on an empty DB
 npm run dev                 # http://localhost:3000
 ```
 
@@ -30,15 +30,19 @@ Locally, with `BLOB_READ_WRITE_TOKEN` empty, uploaded images are saved in `./upl
      Enable a database branch per preview deployment if offered, so previews don't touch production data.
    - **Blob**: create a store and connect it to the project; it sets the Blob credentials.
 3. In **Settings → Environment Variables** add `SESSION_SECRET` (32+ random chars),
-   `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
-4. Deploy. The build runs `prisma migrate deploy && next build` (see `vercel.json`),
-   so the tables are created automatically.
-5. Create the admin account once, from your machine, against the production database:
-   ```bash
-   # .env.production.local holds the production DATABASE_URL_UNPOOLED + ADMIN_* values
-   SEED_SAMPLE_PRODUCTS=false npx dotenv -e .env.production.local -- npx prisma db seed
-   ```
-6. Add the client's domain under **Settings → Domains**.
+   `ADMIN_EMAIL` and `ADMIN_PASSWORD` (10+ characters). Add `SEED_SAMPLE_PRODUCTS=false`
+   if the store should start without the demo products.
+4. Deploy (or redeploy). The build runs `prisma migrate deploy && prisma db seed && next build`
+   (see `vercel.json`), which on every deploy:
+   - creates or updates the tables;
+   - creates the admin from `ADMIN_EMAIL` / `ADMIN_PASSWORD` if it doesn't exist. These
+     variables are the source of truth: change `ADMIN_PASSWORD` and redeploy to reset it;
+   - adds the categories (and sample products) only to a brand-new, empty store, so
+     products the owner deletes never come back.
+
+   The first build fails with a clear message if `ADMIN_EMAIL` / `ADMIN_PASSWORD` are missing
+   or the password is weak.
+5. Add the client's domain under **Settings → Domains**.
 
 Note: Vercel's free Hobby plan is for non-commercial use. Client stores need Pro; one Pro
 team can host many client projects.
@@ -85,7 +89,7 @@ src/lib/                    db client, auth, cart, formatting, store config
 | `npm run db:local` | Start a local Postgres server for development |
 | `npm run db:migrate` | Create/apply a migration after editing `schema.prisma` |
 | `npm run db:deploy` | Apply pending migrations (what the Vercel build runs) |
-| `npm run db:seed` | Seed admin account + categories (+ samples) |
+| `npm run db:seed` | Ensure admin account; seed categories (+ samples) into an empty store |
 | `npm run db:studio` | Browse/edit data in Prisma Studio |
 | `npm run typecheck` | Type-check the project |
 
