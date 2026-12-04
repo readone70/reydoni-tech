@@ -6,6 +6,7 @@ import { getCategories } from "@/lib/catalog";
 import { FREE_SHIPPING_THRESHOLD_CENTS, STORE_NAME } from "@/lib/store-config";
 import { formatMoney } from "@/lib/format";
 import { Logo } from "@/components/shop/logo";
+import { AnnouncementBar } from "@/components/shop/announcement-bar";
 
 async function CartCount() {
   const count = await cartCount();
@@ -46,10 +47,12 @@ async function CategoryLinks({ className }: { className: string }) {
 export default function ShopLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="flex min-h-screen flex-col">
-      <p className="bg-lime px-4 py-2 text-center text-sm font-medium text-black">
-        Free shipping over {formatMoney(FREE_SHIPPING_THRESHOLD_CENTS)}
-        <span className="hidden sm:inline"> · Pay on delivery available</span>
-      </p>
+      <AnnouncementBar>
+        <p className="bg-lime px-4 py-2 text-center text-sm font-medium text-black">
+          Free shipping over {formatMoney(FREE_SHIPPING_THRESHOLD_CENTS)}
+          <span className="hidden sm:inline"> · Pay on delivery available</span>
+        </p>
+      </AnnouncementBar>
 
       <header className="sticky top-0 z-40 bg-ink/85 backdrop-blur-md [view-transition-name:site-header]">
         <div className="mx-auto flex max-w-[1400px] items-center gap-6 px-5 py-4 sm:px-8 md:px-12 lg:px-16 xl:px-20">
