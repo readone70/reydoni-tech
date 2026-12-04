@@ -1,34 +1,33 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
-import { draftMode } from "next/headers";
 import { db } from "./db";
+import { cachedUnlessPreview } from "./preview";
 import { parseSiteContent, SITE_SECTION_LABELS, type SiteContent, type SiteSection } from "./site-content";
 
 export const SITE_TAG = "site";
 export const SITE_CONTENT_ID = "main";
 
-/**
- * Storefront content. Visitors get the published version, cached until an admin
- * publishes (updateTag(SITE_TAG)). In preview (Draft Mode, turned on from the admin)
- * this re-runs on every request and returns the unpublished draft instead.
- */
-export async function getSiteContent() {
-  "use cache";
-  cacheLife("days");
-  cacheTag(SITE_TAG);
-  const { isEnabled: preview } = await draftMode();
+async function readSiteContent(preview: boolean) {
   const row = await db.siteContent.findUnique({ where: { id: SITE_CONTENT_ID } });
   return parseSiteContent(preview ? (row?.draft ?? row?.data) : row?.data);
 }
 
-/** Always the live version, even in preview. Use wherever money is charged (checkout). */
-export async function getPublishedSiteContent() {
+async function cachedPublishedSiteContent() {
   "use cache";
   cacheLife("days");
   cacheTag(SITE_TAG);
-  const row = await db.siteContent.findUnique({ where: { id: SITE_CONTENT_ID } });
-  return parseSiteContent(row?.data);
+  return readSiteContent(false);
 }
+
+/**
+ * Storefront content. Visitors get the published version, cached until an admin
+ * publishes (updateTag(SITE_TAG)). In preview (Draft Mode, turned on from the admin)
+ * this reads the database on every request and returns the unpublished draft instead.
+ */
+export const getSiteContent = cachedUnlessPreview(cachedPublishedSiteContent, () => readSiteContent(true));
+
+/** Always the live version, even in preview. Use wherever money is charged (checkout). */
+export const getPublishedSiteContent = cachedUnlessPreview(cachedPublishedSiteContent, () => readSiteContent(false));
 
 /** For the admin: live read of the published and draft versions, uncached. */
 export async function loadSiteContentForAdmin() {
